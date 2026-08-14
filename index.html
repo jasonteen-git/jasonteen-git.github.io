@@ -209,9 +209,21 @@
       background: var(--soft);
     }
 
+    .btn-ghost {
+      color: var(--muted);
+      background: transparent;
+      border: 1px dashed #d8e0f1;
+    }
+
     .btn-danger {
       color: #fff;
       background: var(--danger);
+    }
+
+    .stack-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
     }
 
     .section, .admin {
@@ -476,7 +488,10 @@
           <p class="eyebrow">Confirma&#231;&#227;o de presen&#231;a</p>
           <h2>Confirmar presen&#231;a</h2>
           <p>Confirme direto no site. A lista completa de confirma&#231;&#245;es fica vis&#237;vel s&#243; para voc&#234;s na &#225;rea privada.</p>
-          <button class="btn-soft" type="button" id="openRsvp">Confirmar agora</button>
+          <div class="stack-actions">
+            <button class="btn-soft" type="button" id="openRsvp">Confirmar agora</button>
+            <button class="btn-ghost" type="button" id="openAdmin">Ver confirmados</button>
+          </div>
         </article>
       </aside>
     </header>
@@ -634,6 +649,10 @@
 
     async function unlockAdmin() {
       if (!state.adminRequested) return;
+      if (state.isAdmin) {
+        els.adminPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
       const key = window.prompt("Digite sua chave de admin para abrir a \u00e1rea privada:");
       if (!key) return;
       try {
@@ -643,6 +662,8 @@
         state.giftsMap = data.giftsMap || {};
         state.rsvpEntries = Array.isArray(data.rsvpEntries) ? data.rsvpEntries : [];
         renderAll();
+        els.adminPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        showToast("\u00c1rea do casal liberada.");
       } catch {
         showToast("N\u00e3o consegui abrir a \u00e1rea privada do admin.");
       }
@@ -763,7 +784,10 @@
 
       if (confirmed.length) {
         confirmed.forEach((entry) => {
-          cards.push('<article class="admin-card"><strong>' + esc(entry.name) + '</strong><p>' + esc(entry.message || "Presen\u00e7a confirmada com carinho.") + '</p></article>');
+          const details = [];
+          if (entry.phone) details.push("Telefone: " + entry.phone);
+          details.push(entry.message || "Presen\u00e7a confirmada com carinho.");
+          cards.push('<article class="admin-card"><strong>' + esc(entry.name) + '</strong><p>' + esc(details.join(" \u00b7 ")) + '</p></article>');
         });
       } else {
         cards.push('<article class="admin-card"><strong>Ningu\u00e9m confirmou ainda</strong><p>Assim que algu\u00e9m confirmar presen\u00e7a, o nome aparece aqui.</p></article>');
@@ -810,6 +834,10 @@
     function bind() {
       document.getElementById("openSimple").addEventListener("click", () => openModal(els.simpleModal));
       document.getElementById("openRsvp").addEventListener("click", () => openModal(els.rsvpModal));
+      document.getElementById("openAdmin").addEventListener("click", async () => {
+        state.adminRequested = true;
+        await unlockAdmin();
+      });
       els.rsvpForm.addEventListener("submit", submitRsvp);
 
       document.addEventListener("click", (event) => {
